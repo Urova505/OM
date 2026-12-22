@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Тайны живой природы — 3 класс</title>
+<style>
+  /* Общие настройки страницы */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: 'Segoe UI', 'Arial', sans-serif;
+    /* Мягкий градиент в тон краям картинки, виден вокруг сцены */
+    background: linear-gradient(135deg, #cfe9f7 0%, #d9f0d9 100%);
+    color: #1e3a2f;
+    overflow: hidden;
+  }
+
+  /* Главный контейнер, центрирует сцену 16:9 */
+  .app {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  /* Сцена викторины. Фон-картинка общий для всех экранов */
+  .screen {
+    position: relative;
+    width: min(1280px, 100%);
+    height: min(720px, 100%);
+    aspect-ratio: 16 / 9;
+    /* Общий фон всей викторины */
+    background-image: url('images/titul.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: #eaf6fb; /* запасной цвет, если картинка не найдена */
+    border-radius: 24px;
+    box-shadow: 0 20px 50px rgba(30, 58, 47, 0.25);
+    overflow: hidden;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .screen.active { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.97); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  /* ---------- Стартовый экран ---------- */
+  .start-content {
+    text-align: center;
+    max-width: 70%;
+  }
+
+  .start-content h1 {
+    font-size: 56px;
+    font-weight: 800;
+    color: #2e7d32;
+    margin-bottom: 12px;
+    text-shadow: 2px 2px 0 rgba(255,255,255,0.8);
+    letter-spacing: 1px;
+  }
+
+  .start-content p {
+    font-size: 24px;
+    color: #37474f;
+    margin-bottom: 36px;
+    font-weight: 500;
+  }
+
+  /* ---------- Кнопки ---------- */
+  .btn {
+    font-family: inherit;
+    font-size: 26px;
+    font-weight: 700;
+    padding: 18px 48px;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+    color: #fff;
+    background: linear-gradient(135deg, #43a047, #1b5e20);
+    box-shadow: 0 8px 20px rgba(46, 125, 50, 0.4);
+  }
+
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(46,125,50,0.5); }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-next {
+    background: linear-gradient(135deg, #29b6f6, #0277bd);
+    box-shadow: 0 8px 20px rgba(2, 119, 189, 0.4);
+    margin-top: 20px;
+    display: none;
+  }
+
+  /* ---------- Экран вопроса ---------- */
+  .question-image {
+    max-width: 420px;
+    max-height: 260px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    margin-bottom: 18px;
+    background: #f1f8e9;
+    padding: 10px;
+  }
+
+  .question-text {
+    font-size: 32px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 26px;
+    color: #1e3a2f;
+    line-height: 1.3;
+    text-shadow: 1px 1px 0 rgba(255,255,255,0.7);
+  }
+
+  .answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    justify-content: center;
+    max-width: 900px;
+  }
+
+  .answer-btn {
+    font-family: inherit;
+    font-size: 26px;
+    font-weight: 600;
+    padding: 18px 32px;
+    min-width: 220px;
+    border: 3px solid #c8e6c9;
+    border-radius: 16px;
+    background: #ffffff;
+    color: #1e3a2f;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .answer-btn:hover:not(:disabled) {
+    background: #e8f5e9;
+    border-color: #43a047;
+    transform: translateY(-2px);
+  }
+
+  .answer-btn:disabled { cursor: not-allowed; }
+
+  .answer-btn.correct {
+    background: #66bb6a;
+    border-color: #2e7d32;
+    color: #fff;
+    animation: pop 0.35s ease;
+  }
+
+  .answer-btn.wrong {
+    background: #ef5350;
+    border-color: #b71c1c;
+    color: #fff;
+    animation: shake 0.4s ease;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+
+  /* ---------- Прогресс ---------- */
+  .progress {
+    position: absolute;
+    top: 20px;
+    left: 40px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #2e7d32;
+    background: rgba(255,255,255,0.85);
+    padding: 8px 18px;
+    border-radius: 12px;
+  }
+
+  /* ---------- Финальный экран ---------- */
+  #endScreen { text-align: center; }
+
+  #endScreen h2 {
+    font-size: 52px;
+    color: #2e7d32;
+    margin-bottom: 16px;
+    text-shadow: 2px 2px 0 rgba(255,255,255,0.8);
+  }
+
+  #endScreen .result {
+    font-size: 34px;
+    font-weight: 700;
+    color: #1e3a2f;
+    margin-bottom: 14px;
+    text-shadow: 1px 1px 0 rgba(255,255,255,0.7);
+  }
+
+  #endScreen .message {
+    font-size: 26px;
+    color: #37474f;
+    margin-bottom: 32px;
+    line-height: 1.4;
+    text-shadow: 1px 1px 0 rgba(255,255,255,0.6);
+  }
+
+  /* Адаптив для небольших экранов */
+  @media (max-width: 900px) {
+    .start-content h1 { font-size: 40px; }
+    .question-text { font-size: 26px; }
+    .answer-btn { font-size: 22px; min-width: 180px; padding: 14px 24px; }
+    .btn { font-size: 22px; padding: 14px 36px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Стартовый экран -->
+  <div class="screen active" id="startScreen">
+    <div class="start-content">
+      <h1>Тайны живой природы</h1>
+      <p>Викторина для 3 класса</p>
+      <button class="btn" id="startBtn">Начать викторину</button>
+    </div>
+  </div>
+
+  <!-- Экран вопроса -->
+  <div class="screen" id="questionScreen">
+    <div class="progress" id="progress">Вопрос 1 из 4</div>
+    <img class="question-image" id="questionImage" src="" alt="Изображение">
+    <div class="question-text" id="questionText"></div>
+    <div class="answers" id="answers"></div>
+    <button class="btn btn-next" id="nextBtn">Далее</button>
+  </div>
+
+  <!-- Финальный экран -->
+  <div class="screen" id="endScreen">
+    <h2>Викторина завершена!</h2>
+    <div class="result" id="resultText"></div>
+    <div class="message" id="resultMessage"></div>
+    <button class="btn" id="restartBtn">Пройти ещё раз</button>
+  </div>
+
+</div>
+
+<script>
+  // ===== Данные викторины =====
+  const questions = [
+    {
+      image: 'images/1.jpg',
+      text: 'Какая ягода изображена на картинке?',
+      options: ['Земляника', 'Черника', 'Малина'],
+      correct: 'Земляника'
+    },
+    {
+      image: 'images/2.jpg',
+      text: 'Какое животное изображено на фотографии?',
+      options: ['Рысь', 'Барс', 'Гепард'],
+      correct: 'Рысь'
+    },
+    {
+      image: 'images/3.jpg',
+      text: 'Какая птица изображена на фотографии?',
+      options: ['Снегирь', 'Синица', 'Дятел'],
+      correct: 'Снегирь'
+    },
+    {
+      image: 'images/4.jpg',
+      text: 'Какой гриб изображён на картинке?',
+      options: ['Подберёзовик', 'Мухомор', 'Белый гриб'],
+      correct: 'Мухомор'
+    }
+  ];
+
+  // ===== Состояние =====
+  let currentIndex = 0;
+  let score = 0;
+
+  // ===== Элементы DOM =====
+  const startScreen    = document.getElementById('startScreen');
+  const questionScreen = document.getElementById('questionScreen');
+  const endScreen      = document.getElementById('endScreen');
+
+  const startBtn   = document.getElementById('startBtn');
+  const nextBtn    = document.getElementById('nextBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  const questionImage = document.getElementById('questionImage');
+  const questionText  = document.getElementById('questionText');
+  const answersDiv    = document.getElementById('answers');
+  const progressEl    = document.getElementById('progress');
+
+  const resultText    = document.getElementById('resultText');
+  const resultMessage = document.getElementById('resultMessage');
+
+  // ===== Переключение экранов =====
+  function showScreen(screen) {
+    [startScreen, questionScreen, endScreen].forEach(s => s.classList.remove('active'));
+    screen.classList.add('active');
+  }
+
+  // ===== Показ вопроса =====
+  function renderQuestion() {
+    const q = questions[currentIndex];
+    questionImage.src = q.image;
+    questionText.textContent = q.text;
+    progressEl.textContent = `Вопрос ${currentIndex + 1} из ${questions.length}`;
+    nextBtn.style.display = 'none';
+
+    // Очищаем старые кнопки
+    answersDiv.innerHTML = '';
+
+    // Создаём кнопки ответов
+    q.options.forEach(option => {
+      const btn = document.createElement('button');
+      btn.className = 'answer-btn';
+      btn.textContent = option;
+      btn.addEventListener('click', () => handleAnswer(btn, option, q.correct));
+      answersDiv.appendChild(btn);
+    });
+  }
+
+  // ===== Обработка ответа =====
+  function handleAnswer(btn, chosen, correct) {
+    const allBtns = answersDiv.querySelectorAll('.answer-btn');
+    allBtns.forEach(b => b.disabled = true);
+
+    allBtns.forEach(b => {
+      if (b.textContent === correct) {
+        b.classList.add('correct');
+      } else if (b === btn) {
+        b.classList.add('wrong');
+      }
+    });
+
+    if (chosen === correct) score++;
+
+    nextBtn.style.display = 'inline-block';
+  }
+
+  // ===== Переход к следующему вопросу =====
+  nextBtn.addEventListener('click', () => {
+    currentIndex++;
+    if (currentIndex < questions.length) {
+      renderQuestion();
+    } else {
+      showEndScreen();
+    }
+  });
+
+  // ===== Финальный экран =====
+  function showEndScreen() {
+    const total = questions.length;
+    resultText.textContent = `Ты набрал(а) ${score} из ${total} баллов!`;
+
+    let message = '';
+    if (score === total) {
+      message = 'Отлично! Ты настоящий знаток природы.';
+    } else if (score >= total / 2) {
+      message = 'Хороший результат! Ты многое знаешь об окружающем мире.';
+    } else {
+      message = 'Не расстраивайся! Попробуй ещё раз — у тебя всё получится.';
+    }
+    resultMessage.textContent = message;
+
+    showScreen(endScreen);
+  }
+
+  // ===== Старт и перезапуск =====
+  startBtn.addEventListener('click', () => {
+    currentIndex = 0;
+    score = 0;
+    renderQuestion();
+    showScreen(questionScreen);
+  });
+
+  restartBtn.addEventListener('click', () => {
+    currentIndex = 0;
+    score = 0;
+    renderQuestion();
+    showScreen(questionScreen);
+  });
+</script>
+
+</body>
+</html>
